@@ -42,3 +42,29 @@ Implementation concerns: Should it be a template argument or just a class member
 Implementation concerns:
 - Avoid inheritance in classes that will be captured by value into device lambdas (unless perhaps CRTP is being used)
 - How should various memory models interact? Should you be able to create a new memory model from a different one?
+
+Approaches
+
+1. Have a run time flag and basically a switch statement.
+
+Advantages: Closest to the current approach.
+
+Disadvantages: We'll need ifdefs depending on the build type and what features are available. The array class has to know about all possible memory models. Experimenting with new memory models is invasive. Does not follow the open-closed principle (https://en.wikipedia.org/wiki/Open%E2%80%93closed_principle).
+
+2. Have a compile time flag and basically a constexpr switch statement.
+
+Advantages: Maybe slightly better performance and compile times?
+
+Disadvantages: Same disadvantages as run time flag, but also makes it harder to use (more templates)
+
+3. Make a memory model interface class and have all the memory models inherit from it. The array class would contain a pointer to a memory model.
+
+Advantages: Easy to add a new memory model. Can even share behavior with other memory models. Decoupled during compilation.
+
+Disadvantages: Have to decide how to create the memory model. Could possibly end up with a complicated inheritance heirarchy. Possibly more includes. Performance slowdown from vtable lookups?
+
+4. Make an array class with the memory model as a template argument.
+
+Advantages: The memory model is customizeable as long as you meet the minimum interface requirements.
+
+Disadvantages: Harder to write a new memory model unless you can easily find the interface requirements.
