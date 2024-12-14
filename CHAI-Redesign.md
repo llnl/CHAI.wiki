@@ -37,7 +37,7 @@ Implementation concerns: Should it be a template argument or just a class member
 
 ## Goals
 - Keep the same interface regardless of which memory model is used.
-- Memory models need to be usable interchangeably (e.g. whether we use pinned or unified memory, a sort algorithm should be able to handle both). Ideally this would be done in a way that is easy to use/understand and won't result in template explosion.
+- Memory models need to be usable interchangeably (e.g. whether we use pinned or unified memory, a sort algorithm should be able to handle both), see liskov substitution principle. Ideally this would be done in a way that is easy to use/understand and won't result in template explosion.
 
 Implementation concerns:
 - Avoid inheritance in classes that will be captured by value into device lambdas (unless perhaps CRTP is being used)
