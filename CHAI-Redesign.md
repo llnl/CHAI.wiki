@@ -71,7 +71,7 @@ Disadvantages: Harder to write a new memory model unless you can easily find the
 
 ## Possible Designs
 
-`
+```
 ///
 /// Array class with pointer/reference semantics
 ///
@@ -84,4 +84,4 @@ public:
   void free();
   T& operator[](size_t i);
 };
-`
+```
