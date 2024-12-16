@@ -79,9 +79,15 @@ template <class T>
 class PArray {
   public:
     PArray() = default;
+
+    PArray(size_t size); // Should it also take a memory manager?
+
     PArray(const PArray& other);
-    void resize(size_t newSize);
+
+    void resize(size_t newSize); // Should it also take a memory manager?
+
     void free();
+
     T& operator[](size_t i);
 
   private:
