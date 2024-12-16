@@ -112,6 +112,8 @@ Using default memory manager:
 chai::PArray<int> myarray(size);
 ```
 
+Need to specify size, allocator, and memory type.
+
 ```
 size_t size = 100000;
 
