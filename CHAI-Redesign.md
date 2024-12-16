@@ -104,3 +104,26 @@ class PArray {
     MemoryManager* m_manager = nullptr;
 };
 ```
+
+How to use?
+
+Using default memory manager:
+```
+chai::PArray<int> myarray(size);
+```
+
+```
+size_t size = 100000;
+
+// Option 1
+chai::PArray<int> myarray = chai::PArray<int><CopyHidingMemoryManager>(size);
+
+// Option 2
+chai::PArray<int> myarray(chai::makePArray<int, CopyHidingMemoryManager>(size));
+
+// Option 3
+chai::PArray<int, CopyHidingMemoryManager> myarray(size);
+
+// Option 4
+chai::PArray<int> myarray(new CopyHidingMemoryManager(size));
+```
