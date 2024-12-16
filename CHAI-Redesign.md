@@ -68,3 +68,18 @@ Disadvantages: Have to decide how to create the memory model. Could possibly end
 Advantages: The memory model is customizeable as long as you meet the minimum interface requirements.
 
 Disadvantages: Harder to write a new memory model unless you can easily find the interface requirements.
+
+## Possible Designs
+
+///
+/// Array class with pointer/reference semantics
+///
+template <class T>
+class PArray {
+public:
+  PArray() = default;
+  PArray(const PArray& other);
+  void resize(size_t newSize);
+  void free();
+  T& operator[](size_t i);
+};
