@@ -77,11 +77,16 @@ Disadvantages: Harder to write a new memory model unless you can easily find the
 ///
 template <class T>
 class PArray {
-public:
-  PArray() = default;
-  PArray(const PArray& other);
-  void resize(size_t newSize);
-  void free();
-  T& operator[](size_t i);
+  public:
+    PArray() = default;
+    PArray(const PArray& other);
+    void resize(size_t newSize);
+    void free();
+    T& operator[](size_t i);
+
+  private:
+    size_t m_size = 0;
+    T* m_data = nullptr;
+    MemoryManager* m_manager = nullptr;
 };
 ```
