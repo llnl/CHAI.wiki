@@ -73,7 +73,13 @@ Disadvantages: Harder to write a new memory model unless you can easily find the
 
 ```
 enum ExecutionSpace { CPU, GPU };
+
 enum MemoryType { HOST, DEVICE, PINNED, PAGEABLE }
+
+class MemoryManager {
+
+};
+
 ///
 /// Array class with pointer/reference semantics (shallow copies)
 ///
