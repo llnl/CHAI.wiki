@@ -72,8 +72,10 @@ Disadvantages: Harder to write a new memory model unless you can easily find the
 ## Possible Designs
 
 ```
+enum ExecutionSpace { CPU, GPU };
+enum MemoryType { HOST, DEVICE, PINNED, PAGEABLE }
 ///
-/// Array class with pointer/reference semantics
+/// Array class with pointer/reference semantics (shallow copies)
 ///
 template <class T>
 class PArray {
