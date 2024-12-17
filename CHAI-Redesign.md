@@ -128,4 +128,10 @@ chai::PArray<int, CopyHidingMemoryManager> myarray(size);
 
 // Option 4
 chai::PArray<int> myarray(new CopyHidingMemoryManager(size));
+
+// Option 5
+chai::PArray<int> myarray(size); // Uses default allocator and memory manager
+chai::PArray<int> myarray(size, allocator); // Uses default memory manager
+chai::PArray<int> myarray(size, allocator, manager);
+chai::PArray<int> myarray(size, allocator, chai::getPinnedMemoryManager());
 ```
