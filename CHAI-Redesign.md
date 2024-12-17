@@ -121,7 +121,7 @@ size_t size = 100000;
 chai::PArray<int> myarray = chai::PArray<int><CopyHidingMemoryManager>(size);
 
 // Option 2
-chai::PArray<int> myarray(chai::makePArray<int, CopyHidingMemoryManager>(size));
+chai::PArray<int> myarray = chai::makePArray<int, CopyHidingMemoryModel>(size, allocator));
 
 // Option 3
 chai::PArray<int, CopyHidingMemoryManager> myarray(size);
