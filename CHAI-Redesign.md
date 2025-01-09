@@ -135,3 +135,61 @@ chai::PArray<int> myarray(size, allocator); // Uses default memory manager
 chai::PArray<int> myarray(size, allocator, manager);
 chai::PArray<int> myarray(size, allocator, chai::getPinnedMemoryManager());
 ```
+
+# Strategy Pattern
+
+```
+///
+/// Array class with pointer/reference semantics (shallow copies)
+///
+template <class T>
+class PArray {
+  public:
+    PArray() = default;
+
+    PArray(MemoryStrategy* memory_strategy) :
+        m_memory_strategy{memory_strategy}
+    {
+        if (m_memory_strategy) {
+            m_size = m_memory_strategy->size();
+            m_data = m_memory_strategy->data(std::is_const<T>::value);
+        }
+    }
+
+    PArray(const PArray& other) :
+        m_memory_strategy{other.m_memory_strategy}
+    {
+        if (m_memory_strategy) {
+            m_size = m_memory_strategy->size();
+            m_data = m_memory_strategy->data(std::is_const<T>::value);
+        }
+    }
+
+    void free() {
+        m_size = 0;
+        m_data = nullptr;
+        delete m_memory_strategy;
+        m_memory_strategy = nullptr;
+    }
+
+    std::size_t size() const {
+        return m_size;
+    }
+
+    T* data() const {
+        return m_data;
+    }
+
+    T& operator[](size_t i) const {
+        return m_data[i];
+    }
+
+  private:
+    std::size_t m_size = 0;
+    T* m_data = nullptr;
+    MemoryStrategy* m_memory_strategy = nullptr;
+};
+
+/// Usage
+chai::PArray<int> myArray(new CopyHidingMemoryStrategy(10));
+```
