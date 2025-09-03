@@ -9,4 +9,5 @@
 * Simplify build time configuration of CHAI (should be able to remove variables like CHAI_DISABLE_RM, CHAI_ENABLE_UM, CHAI_ENABLE_PINNED, CHAI_THIN_GPU_ALLOCATE)
 * Maintain or improve performance. In particular, avoid inheritance in device and other performance critical code
 * Leave the design space open for shared_ptr-like semantics and container semantics
+* Leave the design space open for user customization
 
