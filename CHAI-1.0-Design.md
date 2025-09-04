@@ -77,14 +77,21 @@ class UnifiedArrayManager {
     UnifiedArrayManager(size_t size, const umpire::Allocator& allocator);
     explicit UnifiedArrayManager(int umpireAllocatorID);
     UnifiedArrayManager(size_t size, int umpireAllocatorID);
-    UnifiedArrayManager(const UnifiedMemoryManager& other);
+    UnifiedArrayManager(const UnifiedArrayManager& other);
+    UnifiedArrayManager(UnifiedArrayManager&& other);
+    ~UnifiedArrayManager();
+    UnifiedArrayManager& operator=(const UnifiedArrayManager& other);
+    UnifiedArrayManager& operator=(UnifiedArrayManager&& other);
     void resize(size_t newSize);
     void free();
     size_t size() const;
     ElementType* data();
+    const ElementType* data() const;
+    ElementType get(size_t i) const;
+    void set(size_t i, const ElementType& value);
 
   private:
-    T* m_data;
+    ElementType* m_data;
     size_t m_size;
     ExecutionContext m_modified;
     umpire::Allocator m_allocator;
