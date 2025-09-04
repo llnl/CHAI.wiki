@@ -51,12 +51,13 @@ class ManagedArray {
     void resize(size_t newSize);
     void free();
     void update();
+    void cupdate();
     CHAI_HOST_DEVICE size_t size() const;
     CHAI_HOST_DEVICE ElementType* data() const;
     CHAI_HOST_DEVICE const ElementType* cdata() const;
     CHAI_HOST_DEVICE ElementType& operator[](size_t i) const;
-    ElementType getElement(size_t i) const;
-    void setElement(size_t i, const ElementType& value);
+    ElementType get(size_t i) const;
+    void set(size_t i, const ElementType& value);
 
   private:
     ElementType* m_data;
