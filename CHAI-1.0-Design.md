@@ -81,6 +81,7 @@ class UnifiedArrayManager {
     void resize(size_t newSize);
     void free();
     size_t size() const;
+    ElementType* data();
 
   private:
     T* m_data;
