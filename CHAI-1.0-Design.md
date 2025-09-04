@@ -11,3 +11,15 @@
 * Leave the design space open for shared_ptr-like semantics and container semantics
 * Leave the design space open for user customization
 
+# Proposed Design
+
+```
+template <typename ElementType>
+class ManagedArray {
+
+private:
+  T* m_data;
+  size_t m_size;
+  ArrayManager* m_manager;
+};
+
