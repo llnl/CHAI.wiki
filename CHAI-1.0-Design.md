@@ -62,7 +62,7 @@ class ManagedArray {
   private:
     ElementType* m_data;
     size_t m_size;
-    ArrayManagerType m_manager;
+    ArrayManagerType* m_manager;
 };
 ```
 
