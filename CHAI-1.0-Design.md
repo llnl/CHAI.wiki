@@ -47,6 +47,7 @@ class ManagedArray {
     ManagedArray();
     explicit ManagedArray(const ArrayManagerType& manager);
     CHAI_HOST_DEVICE ManagedArray(const ManagedArray& other);
+    // TODO: Add a constructor from a non-const ElementType
     void resize(size_t newSize);
     void free();
     void update();
