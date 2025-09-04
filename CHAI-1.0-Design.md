@@ -108,7 +108,7 @@ class ArrayManager {
      *
      * \param data [out] A coherent array in the current execution context.
      */
-    virtual ElementType* data(ExecutionContext context, bool modify) = 0;
+    virtual ElementType* data() = 0;
 
     /*!
      * \brief Returns the value at index i.
@@ -128,7 +128,7 @@ class ArrayManager {
      * \param i The index of the element to set.
      * \param value The value to set at index i.
      */
-    virtual void set(std::size_t i, const ElementType& value) = 0;
+    virtual void set(std::size_t i, ElementType value) = 0;
 };
 ```
 
