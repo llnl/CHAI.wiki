@@ -18,8 +18,8 @@
 ### ManagedArray
 Instead of containing multiple memory management implementations, some of which are chosen at configuration time and others at run time, ManagedArray will delegate the memory management to its own instance of an ArrayManager. ManagedArray will contain an active pointer, a size, and a handle to an ArrayManager. This will decrease the size of ManagedArray, which is advantageous because it is designed to be passed around by copy.
 
-### ArrayManagerType
-In this design, ArrayManagerType is an abstraction rather than a concrete type. It takes on the role of PointerRecord and parts of the role of the old ArrayManager class (basically everything except managing the execution context)
+### ArrayManager
+In this design, ArrayManager is an abstract base class rather than a concrete type. It takes on the role of PointerRecord and parts of the role of the old ArrayManager class (basically everything except managing the execution context). If users desire customization, they can derive from this class.
 
 ### UnifiedArrayManager
 This class replaces the "thin" implementation of ManagedArray. It is designed to be used in the case where there is a unified memory space (same address can be used across execution contexts) but synchronization is still required for coherence.
@@ -41,11 +41,11 @@ This class provides a convenient way of setting the execution context on constru
 ### ManagedArray
 
 ```
-template <typename ElementType, typename ArrayManagerType>
+template <typename ElementType>
 class ManagedArray {
   public:
     ManagedArray();
-    explicit ManagedArray(const ArrayManagerType& manager);
+    explicit ManagedArray(ArrayManager* manager);
     CHAI_HOST_DEVICE ManagedArray(const ManagedArray& other);
     // TODO: Add a constructor from a non-const ElementType
     void resize(size_t newSize);
@@ -62,8 +62,74 @@ class ManagedArray {
   private:
     ElementType* m_data;
     size_t m_size;
-    ArrayManagerType* m_manager;
+    ArrayManager* m_manager;
 };
+```
+
+### ArrayManager
+
+```
+/*!
+   * \class ArrayManager
+   *
+   * \brief Controls the coherence of an array.
+   */
+  template <typename ElementT>
+  class ArrayManager {
+    public:
+      /*!
+       * \brief Virtual destructor.
+       */
+      virtual ~ArrayManager() = default;
+
+      /*!
+       * \brief Creates a clone of this ArrayManager.
+       *
+       * \return A new ArrayManager object that is a clone of this instance.
+       */
+      virtual ArrayManager* clone() const = 0;
+
+      /*!
+       * \brief Resizes the array to the specified new size.
+       *
+       * \param newSize The new size to resize the array to.
+       */
+      virtual void resize(std::size_t newSize) = 0;
+
+      /*!
+       * \brief Returns the size of the contained array.
+       *
+       * \return The size of the contained array.
+       */
+      virtual std::size_t size() const = 0;
+
+      /*!
+       * \brief Updates the data to be coherent in the current execution context.
+       *
+       * \param data [out] A coherent array in the current execution context.
+       */
+      virtual T* data(Context context, bool touch) = 0;
+
+      /*!
+       * \brief Returns the value at index i.
+       *
+       * Note: Use this function sparingly as it may be slow.
+       *
+       * \param i The index of the element to get.
+       * \return The value at index i.
+       */
+      virtual T get(std::size_t i) const = 0;
+
+      /*!
+       * \brief Sets the value at index i to the specified value.
+       *
+       * Note: Use this function sparingly as it may be slow.
+       *
+       * \param i The index of the element to set.
+       * \param value The value to set at index i.
+       */
+      virtual void set(std::size_t i, const T& value) = 0;
+  };  // class ArrayManager
 ```
 
 ### UnifiedArrayManager
