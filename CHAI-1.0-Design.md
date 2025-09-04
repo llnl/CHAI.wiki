@@ -18,8 +18,8 @@
 ### ManagedArray
 Instead of containing multiple memory management implementations, some of which are chosen at configuration time and others at run time, ManagedArray will delegate the memory management to its own instance of an ArrayManager. ManagedArray will contain an active pointer, a size, and a handle to an ArrayManager. This will decrease the size of ManagedArray, which is advantageous because it is designed to be passed around by copy.
 
-### ArrayManager
-In this design, ArrayManager is an abstraction rather than a concrete type. It takes on the role of PointerRecord and parts of the role of the old ArrayManager class (basically everything except managing the execution context)
+### ArrayManagerType
+In this design, ArrayManagerType is an abstraction rather than a concrete type. It takes on the role of PointerRecord and parts of the role of the old ArrayManager class (basically everything except managing the execution context)
 
 ### UnifiedArrayManager
 This class replaces the "thin" implementation of ManagedArray. It is designed to be used in the case where there is a unified memory space (same address can be used across execution contexts) but synchronization is still required for coherence.
@@ -35,3 +35,31 @@ This class takes on some of the role of ArrayManager, namely managing the curren
 
 ### ExecutionContextGuard
 This class provides a convenient way of setting the execution context on construction, and restoring the previous execution context on destruction. It is a similar idea to std::lock_guard and would be used the same way, though it does not provide thread safety. Another type of guard could potentially be added to provide thread safety if needed. This class would not be used by the RAJA plugin, but could be helpful in application code when raw data needs to be extracted from a ManagedArray (such as passing a raw pointer to a function).
+
+## API
+
+### ManagedArray
+
+```
+template <typename ElementType, typename ArrayManagerType>
+class ManagedArray {
+  public:
+    ManagedArray();
+    explicit ManagedArray(const ArrayManagerType& manager);
+    CHAI_HOST_DEVICE ManagedArray(const ManagedArray& other);
+    void resize(size_t newSize);
+    void free();
+    void update();
+    CHAI_HOST_DEVICE size_t size() const;
+    CHAI_HOST_DEVICE ElementType* data() const;
+    CHAI_HOST_DEVICE const ElementType* cdata() const;
+    CHAI_HOST_DEVICE ElementType& operator[](size_t i) const;
+    ElementType getElement(size_t i) const;
+    void setElement(size_t i, const ElementType& value);
+
+  private:
+    ElementType* m_data;
+    size_t m_size;
+    ArrayManagerType m_manager;
+};
+```
