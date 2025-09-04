@@ -65,3 +65,27 @@ class ManagedArray {
     ArrayManagerType m_manager;
 };
 ```
+
+### UnifiedArrayManager
+
+```
+template <typename ElementType>
+class UnifiedArrayManager {
+  public:
+    UnifiedArrayManager();
+    explicit UnifiedArrayManager(const umpire::Allocator& allocator);
+    UnifiedArrayManager(size_t size, const umpire::Allocator& allocator);
+    explicit UnifiedArrayManager(int umpireAllocatorID);
+    UnifiedArrayManager(size_t size, int umpireAllocatorID);
+    UnifiedArrayManager(const UnifiedMemoryManager& other);
+    void resize(size_t newSize);
+    void free();
+    size_t size() const;
+
+  private:
+    T* m_data;
+    size_t m_size;
+    ExecutionContext m_modified;
+    umpire::Allocator m_allocator;
+};
+```
