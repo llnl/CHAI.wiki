@@ -74,7 +74,7 @@ class ManagedArray {
  *
  * \brief Controls the coherence of an array.
  */
-template <typename ElementT>
+template <typename ElementType>
 class ArrayManager {
   public:
     /*!
@@ -108,7 +108,7 @@ class ArrayManager {
      *
      * \param data [out] A coherent array in the current execution context.
      */
-    virtual T* data(Context context, bool touch) = 0;
+    virtual ElementType* data(ExecutionContext context, bool modify) = 0;
 
     /*!
      * \brief Returns the value at index i.
@@ -118,7 +118,7 @@ class ArrayManager {
      * \param i The index of the element to get.
      * \return The value at index i.
      */
-    virtual T get(std::size_t i) const = 0;
+    virtual ElementType get(std::size_t i) const = 0;
 
     /*!
      * \brief Sets the value at index i to the specified value.
@@ -128,7 +128,7 @@ class ArrayManager {
      * \param i The index of the element to set.
      * \param value The value to set at index i.
      */
-    virtual void set(std::size_t i, const T& value) = 0;
+    virtual void set(std::size_t i, const ElementType& value) = 0;
 };
 ```
 
