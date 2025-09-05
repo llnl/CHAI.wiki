@@ -13,7 +13,7 @@
 * Leave the design space open for shared_ptr-like semantics and container semantics
 * Leave the design space open for user customization
 
-# Ramblings
+# Requirements (Ramblings?)
 
 * Avoid inheritance in device and other performance critical code
     * ManagedArray (or whatever classes are copied onto the device) should not inherit from a base class (with the possible exceptions of an empty base class for tagging, or CRTP). Device compilers often struggle to implement virtual functions correctly and optimize them.
