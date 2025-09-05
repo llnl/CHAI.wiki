@@ -22,6 +22,7 @@
 * Maintain/improve performance
     * Limit inheritance as mentioned above.
     * Use camp::Resource instead of ExecutionSpace so that synchronization could be limited to streams instead of the whole device.
+    * Consider whether device memory allocations could also occur in a stream
     * ManagedArray::operator[] should be inlined, non-virtual, and a single array access
     * Reduce the size of ManagedArray (currently has 8 members, and I think it could be reduced to 3). This would help as ManagedArray is designed to be passed by copy everywhere.
     * Continue to optimize in the case where ManagedArray is read only.
@@ -34,6 +35,23 @@
     * Option 2: Template parameter to ManagedArray (ManagedArray<ElementType, ArrayManagerType>)
     * Option 3: Runtime polymorphism (ArrayManager is a base class, UnifiedArrayManager and DiscreteArrayManager would inherit from it)
     * Option 4: Type erasure (ArrayManager is a type-erased container for any type that the necessary interface)
+
+# Design Questions
+
+* Should the execution context be part of the ManagedArray API? e.g.
+
+`T* data = managedArray.data(chai::GPU);`
+
+* Or should it always be implicit? e.g.
+
+```
+{
+  ExecutionContextGuard guard(chai::GPU);
+  T* data = managedArray.data();
+}
+```
+
+* Or expose both options?
 
 # Proposed Design
 
