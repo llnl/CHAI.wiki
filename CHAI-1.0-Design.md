@@ -137,7 +137,7 @@ This class provides a convenient way of setting the execution context on constru
 ### ManagedArray
 
 ```
-template <typename ElementType>
+template <typename ElementType, typename HandleType>
 class ManagedArray {
   public:
     ManagedArray();
