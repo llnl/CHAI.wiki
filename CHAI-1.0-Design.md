@@ -3,6 +3,7 @@
 * Implementations for various memory models are tightly coupled, complicating maintenance and making changes difficult
 * Some memory models cannot be used in the same build (e.g. copy hiding and single memory space models cannot be used together)
 * Build time configuration of CHAI is complicated and varies significantly by platform
+* Inconsistent support for features across memory models (i.e. callbacks)
 
 # New Design Goals
 
