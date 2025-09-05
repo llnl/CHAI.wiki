@@ -49,7 +49,7 @@ Note that regardless of the implementation, it should have the same interface so
 
 Pros:
 * Avoids virtual function calls (though may not avoid indirection).
-* In some cases, we care about the type of array (really the type of underlying memory). For example, with MPI calls we might want to force a host or device pointer based on whether we want to use GPU aware MPI or not. There are probably other ways to do this besides having separate types. Depending on the type of array, we might be able to optimize some algorithms (though this is more speculative).
+* In some cases, we care about the type of array (really the type of underlying memory). For example, with MPI calls we might want to force a host or device pointer based on whether we want to use GPU aware MPI or not. Or for performance, we might want to use a pinned array (such as for a scan where we need to pick off the last element on the host). There are probably other ways to do this besides forcing CHAI to have separate types. Depending on the type of array, we might be able to optimize some algorithms (though this is more speculative).
 
 Cons:
 * Could potentially increase the use of templates. For example a non-template function that took ManagedArray<int> before might have to be templated now on the ArrayManager type. To avoid making it a template function, applications would have to pick a single ArrayManager type per build and use a type alias to hide that type.
