@@ -12,6 +12,7 @@
 * Maintain or improve performance. In particular, avoid inheritance in device and other performance critical code
 * Leave the design space open for shared_ptr-like semantics and container semantics
 * Leave the design space open for user customization
+* Make it harder to use ManagedArray incorrectly (i.e. calling allocate twice could easily leak, so combine allocate and reallocate into a single resize function. Another example would be preventing the call to resize or free on a slice.)
 
 # Requirements (Ramblings?)
 
@@ -70,6 +71,14 @@ Pros:
 Cons:
 * Simple implementation uses inheritance virtual functions for updating coherence, which might hurt performance (but the impact has not been measured compared to the current indirection already being used)
 * Complicated implementation uses type erasure (which either uses virtual functions or trades space for direct dispatch implementations).
+
+## Should there be separate types for a ManagedArray and a slice of a ManagedArray?
+
+Currently, a slice of a ManagedArray produces another ManagedArray. As a consequence, users can still call allocate, reallocate, and free on a slice. That means we have to do extra checking in these routines and decide how to handle cases where we are dealing with a slice. Free can easily be a no-op, but what to do in the case of allocate/reallocate? Throw an exception? Silently fail? Write an error message and continue? Also, 3 of the 8 data members in ManagedArray are used to support slices. This increased size could be hurting performance for all ManagedArrays when slices are really a small percentage of the total uses of ManagedArray.
+
+Having separate types for ManagedArray and say ManagedArrayView could fix these problems. It would be a compile time error instead of a runtime error to call free/allocate/reallocate on a slice, for example. The increased safety is a solid upside. The main downside is that this would be a breaking change.
+
+The tricky part is how to reduce code duplication since most of the implementation for ManagedArray and ManagedArrayView would be the same, modulo a couple of functions. Perhaps ManagedArray could be templated on a HandleType that contains a pointer to the ArrayManager. One could envision PointerHandle, ViewHandle, LegacyPointerHandle (that provides CHAI's current behavior where slices are the same type), and even future types such as SharedPointerHandle, UniquePointerHandle, or ContainerHandle.
 
 ## Should the execution context policy be part of the ManagedArray API?
 
