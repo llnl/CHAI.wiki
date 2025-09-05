@@ -106,7 +106,7 @@ Things to consider:
 * Near-term change from chai::ExecutionSpace to camp::Resource
 * Breaking current code (ManagedArray::data() always assumes the host execution space). But also note this prevents us from using openmp with the nowait policy).
 * Possible future needs for thread safety
-* This example showed the data method, but this also applies to construction (do I want to allocate on a particular GPU stream, for example) and getting/setting a single element in the array.
+* This example showed the data method, but this discussion also applies to construction (I think it would make sense to allocate on a particular GPU stream, for example) and getting/setting a single element in the array. Should the execution context be passed explicitly to these methods, or should these methods grab the execution context from the execution context manager? Or should there be a default execution context set somewhere?
 
 # Proposed Design
 
