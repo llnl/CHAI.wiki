@@ -33,41 +33,86 @@
 * Discrete and unified memory implementations should be separate, but have the same interface.
     * Option 1: Static polymorphism (i.e. CRTP)
     * Option 2: Template parameter to ManagedArray (ManagedArray<ElementType, ArrayManagerType>)
-    * Option 3: Runtime polymorphism (ArrayManager is a base class, UnifiedArrayManager and DiscreteArrayManager would inherit from it)
-    * Option 4: Type erasure (ArrayManager is a type-erased container for any type that the necessary interface)
+    * Option 3: Runtime polymorphism (ArrayManager is a base class, UnifiedArrayManager and DiscreteArrayManager would inherit from it). ManagedArray would contain a pointer to ArrayManager.
+    * Option 4: Type erasure (ArrayManager is a type-erased container for any type that the necessary interface). ManagedArray would contain an ArrayManager object 
 
 # Design Questions
 
-* Should the execution context be part of the ManagedArray API? e.g.
+## Should different underlying array implementations result in different types being exposed to the user?
 
-`T* data = managedArray.data(chai::GPU);`
+Having separate types corresponds to options 1 and 2 above.
 
-* Or should it always be implicit? e.g.
+Examples: UnifiedArray<int> vs DiscreteArray<int> or ManagedArray<int, UnifiedArrayManager> vs ManagedArray<int, DiscreteArrayManager>
+
+Note that regardless of the implementation, it should have the same interface so that it can be used in the same way (should act the same with RAJA loops, for example).
+
+Pros:
+* Avoids virtual function calls (though may not avoid indirection).
+* In some cases, we care about the type of array (really the type of underlying memory). For example, with MPI calls we might want to force a host or device pointer based on whether we want to use GPU aware MPI or not. There are probably other ways to do this besides having separate types. Depending on the type of array, we might be able to optimize some algorithms (though this is more speculative).
+
+Cons:
+* Could potentially increase the use of templates. For example a non-template function that took ManagedArray<int> before might have to be templated now on the ArrayManager type. To avoid making it a template function, applications would have to pick a single ArrayManager type per build and use a type alias to hide that type.
+* Might increase build time.
+
+To get around some of the limitations, there could be a partial specialization of ManagedArray (i.e. ManagedArray<int, AnyManagerType> that uses some form of type erasure. But I'm not sure I see the advantage of this over just having a single type.
+
+This also begs the question of whether different memory types should result in different array types. i.e. Should there be a CudaHostPinnedArray, CudaUnifiedArray, HipMallocArray, CudaMallocArray, HostMallocArray, etc...). From the current standpoint of CHAI, there are really two paradigms - either you need to synchronize and copy for coherence, or synchronize for coherence.
+
+Exposing a single type as an interface corresponds to options 3 and 4 above.
+
+Pros:
+* Simple from the user perspective (single interface, the only thing that varies is how it is constructed)
+* Matches the current usage of ManagedArray
+* Applications can easily switch the memory model used based on runtime options (better support for fat binaries)
+* No template explosion
+* Faster to compile
+
+Cons:
+* Simple implementation uses inheritance virtual functions for updating coherence, which might hurt performance (but the impact has not been measured compared to the current indirection already being used)
+* Complicated implementation uses type erasure (which either uses virtual functions or trades space for direct dispatch implementations).
+
+## Should the execution context policy be part of the ManagedArray API?
+
+CHAI's main goal is implicit memory coherence. Using CHAI with RAJA provides this implicit coherence for a lot of application code. However, there are cases where applications need to extract a raw pointer (for example a pointer passed to a host only library function). In this case, there are two possible (and not necessarily mutually exclusive) options.
+
+* Option 1: Keep the execution context implicit from the perspective of ManagedArray. This means the application needs to take care of setting the execution context. The major downside is that this is a breaking change. But it is a breaking change that would allow for certain use cases (such as OpenMP with nowait). Another downside is a little bit of boilerplate code (can be limited to introduction of a new scope and a single line making use of RAII). The upside is that this approach would allow easier change of the execution context to use camp::Resource later. Another upside is this explicit approach may actually help reduce uses of a pointer that might be invalidated later.
 
 ```
 {
-  ExecutionContextGuard guard(chai::GPU);
+  ExecutionContextGuard guard(chai::CPU);
   T* data = managedArray.data();
+  someHostLibraryFunction(data);
 }
 ```
 
-* Or expose both options?
+* Option 2: Make the execution context a part of the ManagedArray API. This increases coupling and makes future changes harder (such as moving to camp::Resource). To decrease coupling, ManagedArray could be templated on an ExecutionContextPolicy. This option may be more convenient for users (avoids the boilerplate), but may result in less discplined uses of the extracted pointer, which could be invalidated by other uses. 
+
+```
+T* data = managedArray.data(chai::CPU)
+```
+
+* Option 3: Expose both options. The coupling to the execution context may make change harder, but the users get the convenience they may want. There may also be ambiguity, though about whether calling data() on the host means data(chai::CPU) or data(chai::ExecutionContextManager::getExecutionContext()).
+
+Things to consider:
+* Near-term change from chai::ExecutionSpace to camp::Resource
+* Breaking current code (ManagedArray::data() always assumes the host execution space). But also note this prevents us from using openmp with the nowait policy).
+* Possible future needs for thread safety
 
 # Proposed Design
 
 ## Architectural Elements
 
 ### ManagedArray
-Instead of containing multiple memory management implementations, some of which are chosen at configuration time and others at run time, ManagedArray will delegate the memory management to its own instance of an ArrayManager. ManagedArray will contain an active pointer, a size, and a handle to an ArrayManager. This will decrease the size of ManagedArray, which is advantageous because it is designed to be passed around by copy.
+Instead of containing multiple memory management implementations and delegating some implementations to the old ArrayManager, some of which are chosen at configuration time and others at run time, ManagedArray will delegate the memory management to its own instance of an ArrayManager (not a singleton). ManagedArray will contain an active pointer, a size, and a handle to an ArrayManager. This will significantly decrease the size of ManagedArray, which is advantageous because it is designed to be passed around by copy.
 
 ### ArrayManager
 In this design, ArrayManager is an abstract base class rather than a concrete type. It takes on the role of PointerRecord and parts of the role of the old ArrayManager class (basically everything except managing the execution context). If users desire customization, they can derive from this class.
 
 ### UnifiedArrayManager
-This class replaces the "thin" implementation of ManagedArray. It is designed to be used in the case where there is a unified memory space (same address can be used across execution contexts) but synchronization is still required for coherence.
+This class replaces the "thin" implementation of ManagedArray. It is designed to be used in the case where there is a unified memory space (same address can be used across execution contexts) but synchronization is still required for coherence. Interacts with ExecutionContextManager to get the current execution context and synchronize execution contexts when needed.
 
 ### DiscreteArrayManager
-This class replaces the "main" implementation of ManagedArray. It is designed to be used in the case where there are discrete memory spaces, and copying between them is required for coherence.
+This class replaces the "main" implementation of ManagedArray. It is designed to be used in the case where there are discrete memory spaces, and copying between them is required for coherence. Interacts with ExecutionContextManager to get the current execution context and informs ExecutionContextManager if synchronization has taking place (such as during a cudaMemcpy from device to host).
 
 ### ExecutionContext
 The old ExecutionSpace enum grew in a confusing way to include both execution spaces and memory types. Also, the term "space" has become a little limiting. For performance reasons, it is important to be able to not only distinguish whether we are executing on a GPU, but which GPU stream is being used. That would allow CHAI to synchronize at the stream level rather than the whole device, which is a very expensive operation. ExecutionContext would work with camp::Resource objects, which would provide that more fine-grained control. It could also be made to work with the current ExecutionSpace enum in the short-term, choosing a default camp resource under the hood.
