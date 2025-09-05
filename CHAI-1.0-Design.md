@@ -1,15 +1,39 @@
 # Old Design Issues
+
 * Implementations for various memory models are tightly coupled, complicating maintenance and making changes difficult
 * Some memory models cannot be used in the same build (e.g. copy hiding and single memory space models cannot be used together)
 * Build time configuration of CHAI is complicated and varies significantly by platform
 
 # New Design Goals
+
 * Modularize implementations for different memory models so that maintenance, understanding, and change are easier
 * Allow all supported memory models to be used in the same build
 * Simplify build time configuration of CHAI (should be able to remove variables like CHAI_DISABLE_RM, CHAI_ENABLE_UM, CHAI_ENABLE_PINNED, CHAI_THIN_GPU_ALLOCATE)
 * Maintain or improve performance. In particular, avoid inheritance in device and other performance critical code
 * Leave the design space open for shared_ptr-like semantics and container semantics
 * Leave the design space open for user customization
+
+# Ramblings
+
+* Avoid inheritance in device and other performance critical code
+    * ManagedArray (or whatever classes are copied onto the device) should not inherit from a base class (with the possible exceptions of an empty base class for tagging, or CRTP). Device compilers often struggle to implement virtual functions correctly and optimize them.
+    * ManagedArray could contain a pointer to a base class or a type erased class that involves inheritance. That member would only be used in host code (e.g. to update coherence in the host copy constructor).
+
+* Maintain/improve performance
+    * Limit inheritance as mentioned above.
+    * Use camp::Resource instead of ExecutionSpace so that synchronization could be limited to streams instead of the whole device.
+    * ManagedArray::operator[] should be inlined, non-virtual, and a single array access
+    * Reduce the size of ManagedArray (currently has 8 members, and I think it could be reduced to 3). This would help as ManagedArray is designed to be passed by copy everywhere.
+    * Continue to optimize in the case where ManagedArray is read only.
+
+* API on device
+    * ManagedArray::size() and ManagedArray::operator[]. The copy constructor as well.
+
+* Discrete and unified memory implementations should be separate, but have the same interface.
+    * Option 1: Static polymorphism (i.e. CRTP)
+    * Option 2: Template parameter to ManagedArray (ManagedArray<ElementType, ArrayManagerType>)
+    * Option 3: Runtime polymorphism (ArrayManager is a base class, UnifiedArrayManager and DiscreteArrayManager would inherit from it)
+    * Option 4: Type erasure (ArrayManager is a type-erased container for any type that the necessary interface)
 
 # Proposed Design
 
